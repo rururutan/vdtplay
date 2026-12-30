@@ -1,0 +1,12 @@
+#define IDD_SETTINGS 200
+#define IDC_SYSTEM 201
+#define IDC_DARK 202
+#define IDC_LIGHT 203
+#define IDC_OS 204
+#define IDC_FIXED 205
+#define IDC_ZOOM1 206
+#define IDC_ZOOM2 207
+#define IDC_ZOOM3 208
+#define IDC_ZOOM4 209
+#define IDC_LOOP_OFF 210
+#define IDC_LOOP_ON 211
