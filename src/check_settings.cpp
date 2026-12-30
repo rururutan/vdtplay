@@ -2,6 +2,7 @@
 #include "resource.h"
 #include "movie.h"
 #include <fstream>
+#include <iostream>
 #include <roapi.h>
 
 namespace {
@@ -33,11 +34,14 @@ void CALLBACK driveDialog(HWND, UINT, UINT_PTR timer, DWORD) {
 }
 int check() {
     GraphicsRuntime graphics;
-    auto path = std::filesystem::current_path() / L"test-settings.json";
+    auto path = std::filesystem::current_path() /
+                (L"test-settings-" + std::to_wstring(GetCurrentProcessId()) + L".json");
+    std::cerr << "Checking invalid JSON fallback\n";
     std::ofstream(path) << "{broken";
     auto prefs = loadPreferences(path);
     if (prefs.fixed || prefs.appearance != Appearance::System || prefs.zoom != 3 || prefs.loop)
         return 1;
+    std::cerr << "Checking invalid zoom fallback\n";
     std::ofstream(path) << R"({"theme":"light","zoom":9})";
     prefs = loadPreferences(path);
     if (prefs.zoom != 3 || prefs.loop || prefs.appearance != Appearance::Light)
@@ -45,15 +49,19 @@ int check() {
     prefs.position = {-720, 160};
     for (bool ok : {true, false}) {
         accept = ok;
-        SetTimer(nullptr, 0, 50, driveDialog);
+        std::cerr << (ok ? "Checking OK\n" : "Checking Cancel\n");
+        if (!SetTimer(nullptr, 0, 50, driveDialog))
+            return 8;
         if (editPreferences(nullptr, ok, prefs, path) != ok)
             return 2;
+        std::cerr << "Checking saved preferences\n";
         auto saved = loadPreferences(path);
         if (!saved.fixed || saved.appearance != Appearance::Dark || saved.position.x != -720 ||
             saved.position.y != 160 || prefs.appearance != Appearance::Dark || !prefs.fixed ||
             saved.zoom != 4 || !saved.loop || prefs.zoom != 4 || !prefs.loop)
             return 3;
     }
+    std::cerr << "Checking OS placement save and reload\n";
     prefs.fixed = false;
     prefs.appearance = Appearance::Light;
     if (!savePreferences(path, prefs))
@@ -67,9 +75,14 @@ int check() {
 } // namespace
 int main() {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    if (FAILED(RoInitialize(RO_INIT_SINGLETHREADED)))
+    auto hr = RoInitialize(RO_INIT_SINGLETHREADED);
+    if (FAILED(hr)) {
+        std::cerr << "RoInitialize failed: " << std::hex << hr << '\n';
         return 6;
+    }
     int result = check();
+    if (result)
+        std::cerr << "Settings check failed with code " << result << '\n';
     RoUninitialize();
     return result;
 }

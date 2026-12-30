@@ -95,7 +95,8 @@ std::vector<BYTE> jpegHeader(int quality, int type) {
     Stream stream;
     require(SUCCEEDED(CreateStreamOnHGlobal(nullptr, TRUE, &stream)));
     const CLSID jpeg = {0x557cf401, 0x1a04, 0x11d3, {0x9a, 0x73, 0, 0, 0xf8, 0x1e, 0xf3, 0x2e}};
-    ULONG q = std::clamp(100 - quality, 1, 100);
+    // SiV type 1 at quality 100 uses unit quantization for both tables.
+    ULONG q = type == 1 && quality == 100 ? 100 : std::clamp(100 - quality, 1, 100);
     EncoderParameters params{};
     params.Count = 1;
     params.Parameter[0] = {EncoderQuality, 1, EncoderParameterValueTypeLong, &q};
